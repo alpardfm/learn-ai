@@ -2,21 +2,21 @@
 
 ## 🧱 Phase 1 — Setup Basic Structure
 
-* [ ] init repository
-* [ ] setup folder structure (cli, backend, model)
-* [ ] create README.md
-* [ ] create TODO.md
+* [V] init repository
+* [V] setup folder structure (cli, backend, model)
+* [V] create README.md
+* [V] create TODO.md
 
 ---
 
 ## 🖥️ Phase 2 — CLI (Bash)
 
-* [ ] create cli.sh
-* [ ] accept input parameter dari terminal
-* [ ] validate input tidak kosong
-* [ ] kirim request ke backend (curl)
-* [ ] tampilkan response ke terminal
-* [ ] handle error response
+* [V] create cli.sh
+* [V] accept input parameter dari terminal
+* [V] validate input tidak kosong
+* [V] kirim request ke backend (curl)
+* [V] tampilkan response ke terminal
+* [V] handle error response
 
 ---
 
