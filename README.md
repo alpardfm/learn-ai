@@ -1,136 +1,147 @@
-# Simple AI System (CLI → Backend → Model)
+# Simple AI System
 
-## 🧠 Overview
+![Go](https://img.shields.io/badge/Go-1.24-00ADD8?style=flat-square&logo=go&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)
+![Bash](https://img.shields.io/badge/Bash-CLI-4EAA25?style=flat-square&logo=gnubash&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white)
 
-Project ini adalah implementasi sederhana arsitektur AI dengan 3 layer utama:
-
-1. **CLI (Bash Script)**
-
-   * Entry point dari user
-   * Mengirim input ke backend
-
-2. **Backend (Golang)**
-
-   * Handle request dari CLI
-   * Validasi input
-   * Kirim ke AI model
-   * Mapping response ke format yang konsisten
-
-3. **Model (Python)**
-
-   * AI processing sederhana (contoh: text classification)
-   * Return hasil dalam bentuk JSON
+Multi-language AI pipeline demonstrating layered architecture: **Bash CLI → Go Backend → Python Model**.
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ```
-[CLI (bash)]
-      ↓
-[Backend (Golang API)]
-      ↓
-[Python Model Service]
-      ↓
-[Response JSON]
+┌──────────────┐         ┌──────────────┐         ┌──────────────┐
+│   CLI (Bash) │─ HTTP ─▶│ Backend (Go) │─ HTTP ─▶│ Model (Python)│
+│   User Input │         │  Validation  │         │ Classification│
+└──────────────┘         │  + Mapping   │         └──────────────┘
+                         └──────────────┘
 ```
+
+### How It Works
+
+1. User runs CLI: `./cli.sh "I love this product"`
+2. CLI sends `POST /analyze` to Go backend
+3. Backend validates input, forwards to Python model (`POST /predict`)
+4. Model classifies text (keyword-based), returns label + confidence
+5. Backend validates model output, maps to standard response
+6. CLI displays result to user
+
+### Design Principles
+
+- **Backend is source of truth** — validates both input AND model output
+- **Model is replaceable** — swap keyword-based for ML model without changing backend
+- **Each layer has one job** — CLI = UX, Backend = orchestration, Model = processing
+- **Fail gracefully** — backend returns clear errors when model is down
 
 ---
 
-## ⚙️ How It Works
+## Tech Stack
 
-1. User menjalankan CLI:
-
-   ```
-   ./cli.sh "I love this product"
-   ```
-
-2. CLI kirim request ke backend:
-
-   ```
-   POST /analyze
-   ```
-
-3. Backend:
-
-   * validasi input
-   * forward ke Python model
-
-4. Python model:
-
-   * proses input
-   * return hasil
-
-5. Backend:
-
-   * validasi output
-   * mapping response
-
-6. CLI:
-
-   * tampilkan hasil ke user
+| Layer | Technology | Port |
+|-------|-----------|------|
+| CLI | Bash (curl) | - |
+| Backend | Go 1.24 (stdlib net/http) | 8080 |
+| Model | Python 3.11 (Flask) | 5000 |
+| Container | Docker Compose | - |
 
 ---
 
-## 📦 Project Structure
+## Project Structure
 
 ```
-.
+learn-ai/
 ├── cli/
-│   └── cli.sh
-│
+│   └── cli.sh              # Bash CLI — input validation, HTTP call, output
 ├── backend/
-│   ├── main.go
-│   ├── handler.go
-│   ├── service.go
-│   └── client_model.go
-│
+│   ├── main.go             # Go HTTP server — validation, model client, response mapping
+│   ├── go.mod
+│   └── Dockerfile
 ├── model/
-│   ├── app.py
-│   ├── model.py
-│   └── requirements.txt
-│
+│   ├── app.py              # Flask server — keyword-based text classifier
+│   ├── requirements.txt
+│   └── Dockerfile
+├── docker-compose.yml      # All 3 services
+├── Makefile
 └── README.md
 ```
 
 ---
 
-## 🚀 Running the System
+## API Contract
 
-### 1. Run Python Model
+### POST /analyze (Backend)
 
+**Request:**
+```json
+{"input": "I love this product"}
 ```
+
+**Response (success):**
+```json
+{"status": "success", "data": {"label": "positive"}}
+```
+
+**Response (error):**
+```json
+{"status": "error", "message": "input is required"}
+```
+
+### POST /predict (Model)
+
+**Request:**
+```json
+{"input": "I love this product"}
+```
+
+**Response:**
+```json
+{"label": "positive", "confidence": 0.65}
+```
+
+---
+
+## Model Behavior
+
+Simple keyword-based classifier (intentionally simple — focus is on architecture):
+
+| Keywords | Label | Example |
+|----------|-------|---------|
+| love, great, amazing, good, excellent | positive | "I love this" |
+| hate, bad, terrible, awful, horrible | negative | "This is terrible" |
+| (none matched) | neutral | "The sky is blue" |
+
+---
+
+## Quick Start
+
+### Option 1: Docker Compose (recommended)
+
+```bash
+docker compose up -d --build
+
+# Test
+./cli/cli.sh "I love this product"
+```
+
+### Option 2: Run manually
+
+**Terminal 1 — Model:**
+```bash
 cd model
 pip install -r requirements.txt
 python app.py
 ```
 
-Model akan jalan di:
-
-```
-http://localhost:5000
-```
-
----
-
-### 2. Run Backend (Golang)
-
-```
+**Terminal 2 — Backend:**
+```bash
 cd backend
 go run main.go
 ```
 
-Backend akan jalan di:
-
-```
-http://localhost:8080
-```
-
----
-
-### 3. Run CLI
-
-```
+**Terminal 3 — CLI:**
+```bash
 cd cli
 chmod +x cli.sh
 ./cli.sh "I love this product"
@@ -138,58 +149,39 @@ chmod +x cli.sh
 
 ---
 
-## 🔌 API Contract
+## Available Commands
 
-### POST /analyze
-
-#### Request
-
-```json
-{
-  "input": "I love this product"
-}
-```
-
-#### Response
-
-```json
-{
-  "status": "success",
-  "data": {
-    "label": "positive"
-  }
-}
+```bash
+make run-model      # Start Python model (port 5000)
+make run-backend    # Start Go backend (port 8080)
+make run-cli TEXT="I love this"  # Run CLI
+make infra-up       # Start all via Docker Compose
+make infra-down     # Stop all
 ```
 
 ---
 
-## 🧩 Model Behavior (Simple)
+## Error Handling
 
-Model Python hanya melakukan:
-
-* keyword-based classification
-* contoh:
-
-  * "love" → positive
-  * "hate" → negative
-
-👉 Ini sengaja dibuat sederhana untuk fokus ke arsitektur, bukan akurasi.
+| Scenario | Backend Response |
+|----------|-----------------|
+| Empty input | 422: "input is required" |
+| Invalid JSON | 400: "invalid request body" |
+| Model down | 502: "model service unavailable" |
+| Model returns invalid | 502: "model returned invalid response" |
 
 ---
 
-## ⚠️ Design Principles
+## Future Improvements
 
-* Backend adalah source of truth
-* Jangan percaya AI output 100%
-* Gunakan AI hanya untuk processing
-* Keep system deterministic di luar AI
+- Replace keyword classifier with ML model (e.g., sentiment BERT)
+- Add retry + circuit breaker for model calls
+- Add structured logging
+- Add caching layer (same input = same result)
+- Support async processing for batch inputs
 
 ---
 
-## 🔥 Future Improvements
+## License
 
-* ganti rule-based model ke ML model
-* tambah logging & monitoring
-* tambah retry & timeout
-* caching response AI
-* support async processing
+MIT
